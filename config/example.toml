@@ -1,0 +1,29 @@
+# Example configuration. Contains NO secrets — API keys are read from
+# environment variables (BINANCE_API_KEY / BINANCE_API_SECRET) in M5.
+# Any key that looks like a credential makes the bot refuse to start.
+
+[run]
+mode        = "paper"     # replay | paper | live
+environment = "testnet"   # testnet | production
+log_level   = "info"      # trace | debug | info | warning | error | critical
+# replay_file = "data/btcusdt-2026-12-22.bin"   # required for mode = "replay"
+
+# Live mode additionally requires: export TB_ENABLE_LIVE=1
+
+[venue]
+name    = "binance"
+symbols = ["BTCUSDT"]
+
+[risk]
+# Decimals are quoted strings so they are parsed exactly.
+max_order_qty      = "0.001"   # base asset per order
+max_order_notional = "100"     # quote asset per order
+max_position       = "0.005"   # absolute base-asset position
+max_orders_per_sec = 5
+price_collar_bps   = 50        # reject orders > 0.5% from mid
+
+[threads]
+# CPU core per hot thread; -1 = don't pin. Pinning only works on Linux.
+market_data = -1
+strategy    = -1
+gateway     = -1
