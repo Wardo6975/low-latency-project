@@ -1,5 +1,7 @@
 # trading-bot
 
+[![CI](https://github.com/Wardo6975/low-latency-project/actions/workflows/ci.yml/badge.svg)](https://github.com/Wardo6975/low-latency-project/actions/workflows/ci.yml)
+
 A low-latency crypto trading bot in C++20, targeting Binance Spot. See [PLAN.md](PLAN.md) for the architecture and milestones.
 
 **Status:** M2 (market data) is done. The bot connects to Binance, keeps a synced L2 order book per symbol, and proves it against independent REST snapshots. It **never sends orders** yet: the order gateway is M5.
@@ -41,6 +43,18 @@ Every second it prints the top of book, updates per second and trades per second
 ```bash
 cmake --preset debug && cmake --build --preset debug && ctest --preset debug
 ```
+
+## CI
+
+GitHub Actions ([ci.yml](.github/workflows/ci.yml)) builds and runs the unit tests on every pull request and every push to `main`:
+
+| Job | Toolchain | Build |
+|---|---|---|
+| linux-gcc-release | Ubuntu 24.04, GCC | Release |
+| linux-clang-sanitizers | Ubuntu 24.04, Clang | Debug + ASan/UBSan/LSan |
+| macos-clang-release | macOS 15 (Apple Silicon), Apple clang | Release |
+
+CI never connects to an exchange. Check the live feed by hand with `--verify-every`.
 
 ## Safety
 
