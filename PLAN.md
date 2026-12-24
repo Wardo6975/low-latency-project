@@ -1,7 +1,7 @@
 # Low-Latency Crypto Trading Bot — Architecture Plan
 
 **Language:** C++20 · **Build:** CMake (FetchContent, pinned versions) · **First venue:** Binance Spot (testnet first)
-**Status:** approved · M1 complete
+**Status:** approved · M1 and M2 complete
 
 ---
 
@@ -63,7 +63,7 @@
 ## 4. Dependencies
 
 M1 (via CMake FetchContent, pinned): `quill` v14.1.0, `toml++` v3.5.2, `googletest` v1.18.0, `benchmark` v1.10.0.
-M2 adds: `boost-beast`, `openssl`, `simdjson` (we may move to vcpkg or Homebrew packages for these).
+M2 (FetchContent): `simdjson` v5.5.0. System packages via `find_package`: Boost ≥ 1.83 (Beast, header-only) and OpenSSL 3.
 
 ---
 
@@ -100,7 +100,7 @@ Builds use `-O3 -march=native`, with LTO in Release. Debug builds use ASan and U
 | # | Deliverable | Done when |
 |---|---|---|
 | M1 ✅ | Scaffold: CMake, core types, SPSC ring, logger, CI-able tests | `ctest` passes; ring-buffer benchmark runs |
-| M2 | Market data: WebSocket client, Binance depth/trade parser, synced L2 book | Live book matches the REST snapshot; gaps are detected and resynced |
+| M2 ✅ | Market data: WebSocket client, Binance depth/trade parser, synced L2 book | Live book matches the REST snapshot; gaps are detected and resynced |
 | M3 | Recorder + replay; paper venue with a fill model | Recorded sessions replay deterministically |
 | M4 | Strategy API + example market-maker; risk module; OMS | The strategy quotes in paper mode, and risk limits are tested |
 | M5 | Order gateway against the Binance **testnet** | Orders go in and are acked and cancelled on testnet; latency histograms are reported |

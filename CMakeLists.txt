@@ -37,9 +37,31 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_link_libraries(tb_core PUBLIC Threads::Threads)
 endif()
 
+# ---------------------------------------------------------------- market data (pure logic)
+# Order book, Binance message parsing, depth sync. No network code, so it is
+# fully unit-testable with recorded or synthetic messages.
+add_library(tb_md
+  src/md/order_book.cpp
+  src/md/binance_parser.cpp
+  src/md/depth_sync.cpp
+  src/md/book_check.cpp
+)
+target_link_libraries(tb_md PUBLIC tb_core simdjson::simdjson)
+tb_apply_compiler_options(tb_md)
+
+# ---------------------------------------------------------------- live I/O
+# TLS WebSocket + HTTPS clients and the Binance feed handler thread.
+add_library(tb_live
+  src/net/url.cpp
+  src/net/tls_clients.cpp
+  src/md/binance_feed.cpp
+)
+target_link_libraries(tb_live PUBLIC tb_md PRIVATE Boost::headers OpenSSL::SSL OpenSSL::Crypto)
+tb_apply_compiler_options(tb_live)
+
 # ---------------------------------------------------------------- executable
 add_executable(trading_bot src/main.cpp)
-target_link_libraries(trading_bot PRIVATE tb_core)
+target_link_libraries(trading_bot PRIVATE tb_live)
 tb_apply_compiler_options(trading_bot)
 
 # ---------------------------------------------------------------- tests / bench

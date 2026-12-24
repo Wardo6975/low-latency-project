@@ -32,11 +32,11 @@ std::string_view to_string(Environment e) noexcept {
 Endpoints binance_endpoints(Environment env) {
     if (env == Environment::Production) {
         return {"https://api.binance.com",
-                "wss://stream.binance.com:9443/ws",
+                "wss://stream.binance.com:9443",
                 "wss://ws-api.binance.com:443/ws-api/v3"};
     }
     return {"https://testnet.binance.vision",
-            "wss://stream.testnet.binance.vision/ws",
+            "wss://stream.testnet.binance.vision",
             "wss://ws-api.testnet.binance.vision/ws-api/v3"};
 }
 
@@ -170,6 +170,30 @@ Config parse_config(std::string_view text) {
     cfg.risk.max_position       = Qty::from_raw(require_decimal(*risk, "max_position", "risk"));
     cfg.risk.max_orders_per_sec = require_positive_int(*risk, "max_orders_per_sec", "risk");
     cfg.risk.price_collar_bps   = require_positive_int(*risk, "price_collar_bps", "risk");
+
+    // ---- [market_data] (optional)
+    cfg.market_data.environment = cfg.environment;
+    if (const auto* md = root["market_data"].as_table()) {
+        if (const auto e = (*md)["environment"].value<std::string>()) {
+            const std::string v = lower(*e);
+            if (v == "testnet")         cfg.market_data.environment = Environment::Testnet;
+            else if (v == "production") cfg.market_data.environment = Environment::Production;
+            else throw ConfigError("market_data.environment must be 'testnet' or 'production'");
+        }
+        if (const auto sp = (*md)["depth_speed"].value<std::string>()) {
+            if (*sp == "100ms")       cfg.market_data.depth_100ms = true;
+            else if (*sp == "1000ms") cfg.market_data.depth_100ms = false;
+            else throw ConfigError("market_data.depth_speed must be '100ms' or '1000ms'");
+        }
+        if (const auto n = (*md)["snapshot_limit"].value<std::int64_t>()) {
+            if (*n < 5 || *n > 5000) throw ConfigError("market_data.snapshot_limit must be 5..5000");
+            cfg.market_data.snapshot_limit = static_cast<std::uint32_t>(*n);
+        }
+        if (const auto n = (*md)["verify_every_s"].value<std::int64_t>()) {
+            if (*n < 0 || *n > 86'400) throw ConfigError("market_data.verify_every_s must be 0..86400");
+            cfg.market_data.verify_every_s = static_cast<std::uint32_t>(*n);
+        }
+    }
 
     // ---- [threads] (optional)
     if (const auto* th = root["threads"].as_table()) {

@@ -14,6 +14,14 @@ log_level   = "info"      # trace | debug | info | warning | error | critical
 name    = "binance"
 symbols = ["BTCUSDT"]
 
+[market_data]
+# Market data is public. Paper mode can safely watch PRODUCTION prices while
+# never sending orders; testnet prices are synthetic.
+environment    = "production"   # defaults to run.environment
+depth_speed    = "100ms"        # 100ms | 1000ms
+snapshot_limit = 1000           # REST depth levels per side
+verify_every_s = 0              # >0: periodically check the book against REST
+
 [risk]
 # Decimals are quoted strings so they are parsed exactly.
 max_order_qty      = "0.001"   # base asset per order

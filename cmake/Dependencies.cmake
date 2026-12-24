@@ -1,6 +1,7 @@
 # Third-party dependencies, pinned to exact release tags.
-# FetchContent keeps M1 self-contained (no package manager needed).
-# M2 adds Boost.Beast / OpenSSL / simdjson; we may switch to vcpkg then.
+# Small libraries come from FetchContent; Boost and OpenSSL are large system
+# packages found with find_package (macOS: `brew install boost openssl@3`,
+# Debian/Ubuntu: `apt install libboost-dev libssl-dev`).
 include(FetchContent)
 set(FETCHCONTENT_QUIET ON)
 
@@ -18,7 +19,27 @@ FetchContent_Declare(tomlplusplus
   GIT_SHALLOW    TRUE
   SYSTEM)
 
-FetchContent_MakeAvailable(quill tomlplusplus)
+# SIMD JSON parser for exchange messages.
+FetchContent_Declare(simdjson
+  GIT_REPOSITORY https://github.com/simdjson/simdjson.git
+  GIT_TAG        v5.5.0
+  GIT_SHALLOW    TRUE
+  SYSTEM)
+set(SIMDJSON_DEVELOPER_MODE OFF CACHE BOOL "" FORCE)
+
+FetchContent_MakeAvailable(quill tomlplusplus simdjson)
+
+# Boost.Beast (header-only) for WebSocket/HTTP; OpenSSL for TLS.
+if(APPLE AND NOT OPENSSL_ROOT_DIR)
+  execute_process(COMMAND brew --prefix openssl@3
+                  OUTPUT_VARIABLE _brew_openssl OUTPUT_STRIP_TRAILING_WHITESPACE
+                  ERROR_QUIET)
+  if(_brew_openssl)
+    set(OPENSSL_ROOT_DIR "${_brew_openssl}")
+  endif()
+endif()
+find_package(OpenSSL 3 REQUIRED)
+find_package(Boost 1.83 REQUIRED CONFIG)
 
 if(TB_BUILD_TESTS)
   FetchContent_Declare(googletest
