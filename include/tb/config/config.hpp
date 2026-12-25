@@ -31,12 +31,12 @@ enum class Environment : std::uint8_t {
 [[nodiscard]] std::string_view to_string(Environment e) noexcept;
 
 struct Endpoints {
-    std::string rest;
-    std::string market_ws;
-    std::string trade_ws;
+    std::string rest;       // REST base, e.g. https://api.binance.com
+    std::string market_ws;  // market-data stream base (append /stream?streams=...)
+    std::string trade_ws;   // WebSocket API (order entry) URL
 };
 
-// Binance Spot endpoints. To be re-verified against the exchange docs in M2.
+// Binance Spot endpoints, checked against developers.binance.com (2026-12).
 [[nodiscard]] Endpoints binance_endpoints(Environment env);
 
 struct RiskLimits {
@@ -54,6 +54,15 @@ struct CpuLayout {
     int gateway{-1};
 };
 
+// Market-data feed settings. Market data is public, so paper mode may read
+// PRODUCTION data (real prices) while still never sending an order.
+struct MarketDataConfig {
+    Environment environment{Environment::Testnet};  // defaults to run.environment
+    bool depth_100ms{true};          // <symbol>@depth@100ms (else 1000ms)
+    std::uint32_t snapshot_limit{1000};  // REST depth levels per side (5..5000)
+    std::uint32_t verify_every_s{0};     // 0 = off; else compare book vs REST periodically
+};
+
 struct Config {
     Mode mode{Mode::Paper};
     Environment environment{Environment::Testnet};
@@ -63,8 +72,14 @@ struct Config {
     CpuLayout cpus;
     std::string log_level{"info"};
     std::string replay_file;  // required in replay mode
+    MarketDataConfig market_data;
 
+    // Order-entry endpoints follow run.environment.
     [[nodiscard]] Endpoints endpoints() const { return binance_endpoints(environment); }
+    // Market-data endpoints follow market_data.environment.
+    [[nodiscard]] Endpoints market_data_endpoints() const {
+        return binance_endpoints(market_data.environment);
+    }
 };
 
 class ConfigError : public std::runtime_error {
